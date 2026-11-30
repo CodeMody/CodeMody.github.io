@@ -57,6 +57,9 @@ avatar, Person JSON-LD in the head, a canonical link, `og:locale`, and a
 - **Stack**: language bars filled with real language-detector byte counts —
   a snapshot as of the last push, not a live feed — with an Apple-style
   footnote marker
+- **Contributions**: every merged PR you authored outside your own repos —
+  rendered live from the GitHub API (newest first, capped at 8), with the
+  same cache + abort + baked fallback as the projects sync
 - Screen-reader niceties: `aria-pressed` filter pills, and a polite live
   region that announces the live stats **once** — not per animation frame
 - Scroll-triggered **reveals** with staggered delays;
@@ -86,11 +89,15 @@ keeps `node_modules/` and the screenshot output untracked.
 ## Live GitHub data
 
 When online, the hero **stats strip** (projects, stars, languages, shipping
-since) and the **star counts on the cards** read straight off the GitHub
-profile:
+since), the **star counts on the cards** and the **contributions list** read
+straight off the GitHub profile — nothing here is handwritten after the
+first push:
 
 - star counts, project totals and the stats strip **tick to reality** on
   every visit
+- the contributions list **re-renders itself** with every merged PR you
+  authored outside your own repos (newest first, capped at 8) — no paste,
+  no edit to `index.html` needed when a PR merges
 - the last good API payload is cached in `sessionStorage`, so a
   rate-limited (the unauthenticated API allows 60 requests/hour per IP) or
   offline reload still shows this session's live numbers
@@ -105,6 +112,12 @@ Rules of the sync, all in `script.js`:
 - DigiBall is private, so the project count, star total, first-ship year and
   its two languages are fed in by hand via the `DIGIBALL` constant; once it
   goes public, the API row takes over automatically — no code change needed
+- The contributions list reads the search API
+  (`/search/issues?q=author:CodeMody+type:pr+is:merged` — the documented
+  way to list a user's PRs; the `/users/{username}/pulls` endpoint 404s)
+  and keeps only PRs **outside your own repos** — a merged PR in one of
+  your own repos is skipped, and if the payload comes back empty the baked
+  entry stands
 
 ### Adding a repo?
 

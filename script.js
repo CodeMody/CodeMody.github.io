@@ -214,4 +214,112 @@
       if (cached) render(cached);
       if (timeout) clearTimeout(timeout);
     });
+
+  /* ---------- Live contributions ----------
+     Same rules as the projects sync, one extra filter: only PRs authored
+     by me that got merged *outside* my own repos. Live from
+     /users/CodeMody/pulls when online, with the same sessionStorage cache,
+     8s abort and baked fallback as the repos fetch. A zero-match or
+     failed payload leaves the baked entry standing. */
+  // The /users/{username}/pulls endpoint 404s for this account, so the
+  // merged-PR list comes from the search API (the documented way to list
+  // a user's PRs): author + type:pr + is:merged, newest first.
+  var CONTRIBUTIONS_API = "https://api.github.com/search/issues?q=author:CodeMody+type:pr+is:merged&sort=created&order=desc&per_page=10";
+  var CONTRIBUTIONS_CACHE = "codemody-pulls";
+
+  function repoSlug(pull) {
+    var url = pull && pull.repository_url ? pull.repository_url : "";
+    var m = /\/repos\/([^/]+)\/([^/?#]+)$/.exec(url);
+    return m ? m[1] + "/" + m[2] : null;
+  }
+
+  function monthYear(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  }
+
+  function renderContributions(rows) {
+    var list = document.querySelector(".contrib-list");
+    if (!list) return;
+    // The search API wraps its payload: { total_count, incomplete_results, items: [...] }
+    if (rows && !Array.isArray(rows) && Array.isArray(rows.items)) rows = rows.items;
+    if (!Array.isArray(rows)) return;
+    var merged = [];
+    rows.forEach(function (r) {
+      if (!r || !r.pull_request || !r.pull_request.merged_at) return; // merged only
+      var slug = repoSlug(r);
+      if (!slug) return;
+      if (slug.split("/")[0] === "CodeMody") return; // own repos don't count
+      merged.push(r);
+    });
+    merged.sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
+    merged = merged.slice(0, 8);
+    if (!merged.length) return; // keep the baked entry
+
+    Array.prototype.forEach.call(list.querySelectorAll("[data-reveal]"), function (el) { el.remove(); });
+    var newEls = [];
+    merged.forEach(function (r, i) {
+      var el = document.createElement("a");
+      el.className = "contrib";
+      el.setAttribute("href", (r.pull_request && r.pull_request.html_url) || r.html_url || "https://github.com/");
+      el.setAttribute("target", "_blank");
+      el.setAttribute("rel", "noopener");
+      el.setAttribute("data-reveal", "");
+      el.style.setProperty("--d", Math.min(i, 8));
+
+      var repo = document.createElement("span");
+      repo.className = "contrib-repo";
+      repo.textContent = repoSlug(r);
+
+      var title = document.createElement("span");
+      title.className = "contrib-title";
+      title.textContent = r.title || "(untitled)";
+
+      var meta = document.createElement("span");
+      meta.className = "contrib-meta";
+      meta.textContent = "#" + r.number + " · " + monthYear(r.created_at);
+
+      el.appendChild(repo);
+      el.appendChild(title);
+      el.appendChild(meta);
+      list.appendChild(el);
+      newEls.push(el);
+    });
+
+    // Reveal on scroll like the rest of the page; immediate + no delay under reduced motion.
+    if (io) {
+      newEls.forEach(function (el) { io.observe(el); });
+    } else {
+      newEls.forEach(function (el) { el.style.setProperty("--d", "0"); el.classList.add("in"); });
+    }
+    list.setAttribute("data-live", "true");
+  }
+
+  function readContributionsCache() {
+    try {
+      var json = sessionStorage.getItem(CONTRIBUTIONS_CACHE);
+      return json ? JSON.parse(json) : null;
+    } catch (e) { return null; }
+  }
+
+  var contribController = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var contribTimeout = contribController ? setTimeout(function () { contribController.abort(); }, 8000) : null;
+  var contribOpts = { headers: { Accept: "application/vnd.github+json" } };
+  if (contribController) contribOpts.signal = contribController.signal;
+  fetch(CONTRIBUTIONS_API, contribOpts)
+    .then(function (r) {
+      if (!r.ok) throw new Error("GitHub said " + r.status);
+      return r.json();
+    })
+    .then(function (rows) {
+      try { sessionStorage.setItem(CONTRIBUTIONS_CACHE, JSON.stringify(rows)); } catch (e) {}
+      renderContributions(rows);
+      if (contribTimeout) clearTimeout(contribTimeout);
+    })
+    .catch(function () {
+      var cached = readContributionsCache(); // rate-limited or offline: keep this session's live entries
+      if (cached) renderContributions(cached);
+      if (contribTimeout) clearTimeout(contribTimeout);
+    });
 })();
