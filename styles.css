@@ -113,6 +113,10 @@ a { color: var(--blue); }
   position: relative;
   min-height: 100vh; min-height: 100svh;
   display: grid; place-items: center;
+  /* Bound the single implicit column to the panel's content box — an
+     auto column would size itself to .inner's max-content and clip the
+     panel on small screens (e.g. the Stack bars). */
+  grid-template-columns: minmax(0, 1fr);
   padding: 112px 24px 96px;
   text-align: center;
   overflow: hidden;
@@ -233,13 +237,13 @@ a { color: var(--blue); }
 .stat-label { color: var(--ink-dim); font-size: 14px; }
 
 /* When the strip is narrow, pin it to 2×2 so no stat ever starts a row
-   with a stray left border; below ~420px, stack with no borders at all. */
+   with a stray left border; below ~340px, stack with no borders at all. */
 @media (max-width: 720px) {
   .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
   .stat + .stat { border-left: 0; }
   .stat:nth-child(even) { border-left: 1px solid var(--hairline); }
 }
-@media (max-width: 420px) {
+@media (max-width: 340px) {
   .stats { grid-template-columns: 1fr; }
   .stat:nth-child(even) { border-left: 0; }
 }

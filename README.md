@@ -31,9 +31,9 @@ stays unrestricted on plain Pages). `_config.yml` exists only because Jekyll
 drops underscore-prefixed files from the Pages build.
 
 Static SEO plumbing ships alongside: `robots.txt`, `sitemap.xml`, a design-matched `404.html`, a small `favicon.png` cut from the
-avatar, Person JSON-LD in the head, and a 1200×630 `og-image.png` — with
-`og:image:width`/`height`/`alt` — behind `og:image` and `twitter:image`
-(`summary_large_image`).
+avatar, Person JSON-LD in the head, a canonical link, `og:locale`, and a
+1200×630 `og-image.png` — with `og:image:width`/`height`/`alt` — behind
+`og:image` and `twitter:image` (`summary_large_image`).
 
 ## The page
 
@@ -41,9 +41,12 @@ avatar, Person JSON-LD in the head, and a 1200×630 `og-image.png` — with
   two white cutaways (About, Stack) in Apple's `#f5f5f7` grey
 - **Frosted hairline nav** (blurred, 12px links) with scroll-spy — below
   720px it folds into two rows (links under the logo and CTA) instead of
-  hiding the links away
+  hiding the links away; **Projects** points at the lineup grid (the actual
+  repo index, tracked by the scroll-spy), and the featured DigiBall panel
+  sits above it unanchored
 - **Hero** — *Play. Build. Ship.* staged out one line at a time, gradient
-  accent word, spotlight glow, and a **stats strip** that counts up; the
+  accent word, spotlight glow, and a **stats strip** that counts up
+  (2×2 grid on narrow screens, single column only below ~340px); the
   avatar ships as WebP with a 2× (176 px) PNG fallback (and for JSON-LD)
 - **DigiBall** as the featured product: chip, gradient tagline
   *"A ball that plays along."* and a grid of **spec tiles**
@@ -71,7 +74,8 @@ dev-only harness in **`.verify/`** (never deployed — Jekyll ignores the dot-di
 cd .verify
 npm install                          # playwright driver (dev-only)
 npx playwright install chromium      # downloads browser to ~/.cache/ms-playwright
-node verify.mjs                      # 24 checks + screenshots in .verify/out/
+node verify.mjs                      # 26 checks + screenshots in .verify/out/
+                                      # (desktop, reduced-motion, mobile 390px)
 ```
 
 The browser itself lives in the standard Playwright cache
