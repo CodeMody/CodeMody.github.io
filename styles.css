@@ -407,6 +407,9 @@ a { color: var(--blue); }
   grid-template-columns: 110px 1fr 52px;
   font-size: 15px;
 }
+/* Bake checklist: these --w values are the no-JS fallback for the language
+   bars. The .pc percentages in index.html are the live label — they must be
+   updated together on every re-bake (both are handwritten; no single source). */
 .bar-html { --w: 28.4%; --c: #e34c26; }
 .bar-javascript { --w: 25.6%; --c: #f1b400; }
 .bar-tex { --w: 13.8%; --c: #3D6117; }

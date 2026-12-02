@@ -1,0 +1,3 @@
+# Skip the Jekyll build — serve the repo as-is (faster deploys).
+# With .nojekyll, hidden dirs WOULD be served — the .gitignore's `.*/`
+# pattern ignores every hidden directory, so nothing hidden ships.

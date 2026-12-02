@@ -27,8 +27,8 @@ style now lives in `styles.css`, so styles need no exception at all. `_headers` 
 `Referrer-Policy`, `X-Frame-Options` — and takes effect as-is the day the
 site lands on a `_headers`-aware host or a CDN with header rules (browsers
 also ignore `frame-ancestors` and `report-uri` inside a meta CSP, so framing
-stays unrestricted on plain Pages). `_config.yml` exists only because Jekyll
-drops underscore-prefixed files from the Pages build.
+stays unrestricted on plain Pages). `.nojekyll` skips the Jekyll build so the
+site serves the repo as-is — `_headers` ships untouched.
 
 Static SEO plumbing ships alongside: `robots.txt`, `sitemap.xml`, a design-matched `404.html`, a small `favicon.png` cut from the
 avatar, Person JSON-LD in the head, a canonical link, `og:locale`, and a
@@ -56,12 +56,16 @@ avatar, Person JSON-LD in the head, a canonical link, `og:locale`, and a
   is the visual cue); **pill filters** hide empty tabs
 - **Stack**: language bars filled with real language-detector byte counts —
   a snapshot as of the last push, not a live feed — with an Apple-style
-  footnote marker
+  footnote marker. The bar widths (`--w` in `styles.css`, the no-JS fallback)
+  and the `.pc` labels in `index.html` are handwritten in two places — update
+  both on every re-bake
 - **Contributions**: every merged PR you authored outside your own repos —
-  rendered live from the GitHub API (newest first, capped at 8), with the
+  rendered live from the GitHub API (newest merge first, capped at 8), with the
   same cache + abort + baked fallback as the projects sync
-- Screen-reader niceties: `aria-pressed` filter pills, and a polite live
-  region that announces the live stats **once** — not per animation frame
+- Screen-reader niceties: `aria-pressed` filter pills, a polite live region
+  that announces the live stats **once** — not per animation frame, and a
+  polite live region that announces how many cards now show after each
+  filter change
 - Scroll-triggered **reveals** with staggered delays;
   `prefers-reduced-motion` stops all motion without hiding content, and the
   page still works with JavaScript disabled (the filter row is hidden instead)
@@ -71,13 +75,16 @@ avatar, Person JSON-LD in the head, a canonical link, `og:locale`, and a
 ## Dev tooling — headless browser verification
 
 The hover/reveal/scroll-spy fixes are verified in a headless Chromium by a small
-dev-only harness in **`.verify/`** (never deployed — Jekyll ignores the dot-dir).
+dev-only harness in **`.verify/`** (never deployed — with `.nojekyll`, hidden
+dirs are served, so the gitignore ignores every hidden directory
+(`.*/`), which is what keeps `.verify/` and any future hidden dir out of the
+site).
 
 ```bash
 cd .verify
 npm install                          # playwright driver (dev-only)
 npx playwright install chromium      # downloads browser to ~/.cache/ms-playwright
-node verify.mjs                      # 26 checks + screenshots in .verify/out/
+node verify.mjs                      # 29 checks + screenshots in .verify/out/
                                       # (desktop, reduced-motion, mobile 390px)
 ```
 
@@ -96,8 +103,12 @@ first push:
 - star counts, project totals and the stats strip **tick to reality** on
   every visit
 - the contributions list **re-renders itself** with every merged PR you
-  authored outside your own repos (newest first, capped at 8) — no paste,
-  no edit to `index.html` needed when a PR merges
+  authored outside your own repos (newest merge first, capped at 8) — no
+  paste, no edit to `index.html` needed when a PR merges. Note: the
+  contributions fetch hits the search API, which has its own **10 req/min**
+  unauthenticated limit (distinct from the 60 req/hr core limit the repos
+  fetch sits under) — the contributions fetch is the one most likely to
+  403, and the baked fallback handles it
 - the last good API payload is cached in `sessionStorage`, so a
   rate-limited (the unauthenticated API allows 60 requests/hour per IP) or
   offline reload still shows this session's live numbers

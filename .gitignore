@@ -1,2 +1,4 @@
-# Dev-only Playwright harness — not part of the deployed site.
-.verify/
+# Hidden directories are served as-is by Pages with .nojekyll — nothing
+# hidden should ship. Ignore every hidden directory (e.g. .verify/, .cache/);
+# hidden files (.gitignore, .nojekyll) stay tracked and are harmless.
+.*/

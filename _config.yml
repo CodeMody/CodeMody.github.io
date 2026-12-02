@@ -1,5 +1,0 @@
-# Jekyll (which builds the Pages site here) drops underscore-prefixed files
-# by default. Include _headers so it ships with the built site — Pages itself
-# ignores its contents (it serves no custom response headers), but a
-# _headers-aware host or a CDN with header rules would apply them as-is.
-include: ["_headers"]

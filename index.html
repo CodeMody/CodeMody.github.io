@@ -41,8 +41,18 @@
   </script>
   <!-- Kept inline (and script-src 'unsafe-inline'): it must run before first
        paint so .js hides the reveal targets in time; a meta CSP can't carry a
-       nonce. script.js loads at end of body — too late for this. -->
-  <script>document.documentElement.classList.add("js");</script>
+       nonce. script.js loads at end of body — too late for this. The watchdog
+       below drops the .js class if script.js never finishes wiring (404, CSP
+       block, parse error, early throw) — otherwise every data-reveal target
+       stays opacity 0 and the page renders blank. -->
+  <script>
+    document.documentElement.classList.add("js");
+    setTimeout(function () {
+      if (!document.documentElement.classList.contains("js-wired")) {
+        document.documentElement.classList.remove("js");
+      }
+    }, 2000);
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -65,7 +75,7 @@
     </nav>
   </header>
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     <!-- ============ HERO ============ -->
     <section class="panel hero" id="top">
       <a class="hero-avatar" href="https://github.com/CodeMody" target="_blank" rel="noopener" aria-label="CodeMody on GitHub">
@@ -170,6 +180,7 @@
           <button class="pill" data-filter="embedded" type="button" aria-pressed="false">Embedded</button>
           <button class="pill" data-filter="systems" type="button" aria-pressed="false">Systems</button>
         </div>
+        <p class="visually-hidden" id="filter-live" aria-live="polite"></p>
 
         <div class="grid" id="project-grid" data-stagger>
           <article class="card" data-category="games" data-repo="brick-press" data-reveal>
@@ -277,6 +288,9 @@
         <p class="eyebrow eyebrow-ink" data-reveal>Stack</p>
         <h2 class="display" data-reveal>Measured in bytes.</h2>
         <p class="section-sub sub-ink" data-reveal>Language‑detector bytes across the repos — the private flagship included.¹</p>
+        <!-- Bake checklist: the .pc percentages below must match the --w
+             values in styles.css (.bar-*) — both are set by hand on each
+             re-bake, and the two are never generated from one source. -->
         <div class="bars" id="lang-bars" data-stagger>
           <div class="bar bar-html" data-reveal><span class="nm">HTML</span><span class="tk"><span class="fl"></span></span><span class="pc">28.4%</span></div>
           <div class="bar bar-javascript" data-reveal><span class="nm">JavaScript</span><span class="tk"><span class="fl"></span></span><span class="pc">25.6%</span></div>
@@ -343,6 +357,8 @@
     </div>
   </footer>
 
-  <script src="script.js"></script>
+  <!-- onerror drops the .js class if script.js can't load (404, CSP slip),
+       so the page degrades to its static fallback instead of a blank grid. -->
+  <script src="script.js" onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>
