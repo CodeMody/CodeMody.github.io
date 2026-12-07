@@ -106,6 +106,9 @@ a { color: var(--blue); }
   .nav-inner { display: flex; flex-wrap: wrap; height: auto; row-gap: 6px; padding: 7px 16px 9px; }
   .nav-cta { margin-left: auto; justify-self: auto; }
   .nav-links { order: 3; width: 100%; margin: 0; gap: 10px; justify-content: space-between; }
+  /* 12px links with no padding are ~19px tall — under the 24px touch-target
+     minimum; a little vertical padding puts every link over it. */
+  .nav-links a { padding: 5px 2px; }
 }
 
 /* ---------- Panels: one statement per screen ---------- */
