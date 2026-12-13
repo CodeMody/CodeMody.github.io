@@ -318,20 +318,22 @@ a { color: var(--blue); }
 .tile-label { color: var(--ink-dim); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
 .tile-value { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
 
-/* ---------- Lineup ---------- */
+/* ---------- Lineup (white panel) ---------- */
 .filters {
   display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
   margin: 0 0 40px;
 }
+/* The lineup panel is light, so the pills take the light-panel treatment;
+   the cards below stay dark card stock on it (see .card h3). */
 .pill {
   appearance: none; cursor: pointer;
   padding: 9px 20px; border-radius: 980px;
-  border: 1px solid var(--hairline); background: transparent;
-  color: var(--ink); font: inherit; font-size: 14px; font-weight: 500;
+  border: 1px solid var(--lite-line); background: transparent;
+  color: var(--lite-ink); font: inherit; font-size: 14px; font-weight: 500;
   transition: background 0.3s var(--ease), color 0.3s var(--ease), border-color 0.3s var(--ease);
 }
-.pill:hover { border-color: rgba(255, 255, 255, 0.35); }
-.pill.is-active { background: var(--ink); color: #000; border-color: var(--ink); }
+.pill:hover { border-color: var(--lite-dim); }
+.pill.is-active { background: var(--lite-ink); color: #fff; border-color: var(--lite-ink); }
 
 .grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
@@ -349,6 +351,7 @@ a { color: var(--blue); }
 .card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
 .card h3 {
   margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em;
+  color: var(--ink); /* dark card stock sits on the light lineup panel — the title must not inherit the panel's dark-on-light ink */
   min-width: 0; overflow-wrap: break-word; /* long repo names wrap at hyphens, never push the stars out */
 }
 .card h3 a {
@@ -397,8 +400,8 @@ a { color: var(--blue); }
 }
 .card:hover .card-link { background: var(--blue-btn); color: #fff; }
 
-/* ---------- Stack (white) ---------- */
-.panel-light .section-sub { margin-bottom: 36px; }
+/* ---------- Stack (black panel) ---------- */
+.panel-light .section-sub { margin-bottom: 36px; } /* now serves the lineup's sub */
 
 .bars {
   display: grid; gap: 16px;
@@ -424,8 +427,8 @@ a { color: var(--blue); }
 .bar-batchfile { --w: 0.1%; --c: #8aa31d; }
 .bar-makefile { --w: 0.1%; --c: #427819; }
 
-.bar .nm { color: var(--lite-ink); font-weight: 500; }
-.bar .tk { height: 10px; border-radius: 999px; background: var(--lite-line); overflow: hidden; }
+.bar .nm { color: var(--ink); font-weight: 500; }
+.bar .tk { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .bar .fl {
   display: block; height: 100%; width: var(--w);
   border-radius: 999px; background: var(--c);
@@ -433,24 +436,24 @@ a { color: var(--blue); }
 }
 .js .bar .fl { transform: scaleX(0); transition: transform 1s var(--ease) calc(var(--d, 0) * 60ms + 0.15s); }
 .js .bar.in .fl { transform: scaleX(1); }
-.bar .pc { color: var(--lite-dim); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.bar .pc { color: var(--ink-dim); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
 
 .tag-cols {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 34px; max-width: 760px; margin: 0 auto 44px; text-align: left;
 }
-.stack-col h3 { margin: 0 0 14px; font-size: 15px; font-weight: 600; color: var(--lite-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+.stack-col h3 { margin: 0 0 14px; font-size: 15px; font-weight: 600; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.05em; }
 .tags { display: flex; flex-wrap: wrap; gap: 9px; }
 .tag {
   display: inline-block; padding: 7px 15px; border-radius: 980px;
-  background: #fff; color: var(--lite-ink);
+  background: var(--card); color: var(--ink);
   font-size: 14px; font-weight: 500;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
+  border: 1px solid var(--hairline);
 }
 
 .fineprint {
   max-width: 760px; margin: 0 auto;
-  color: var(--lite-dim); font-size: 12px; line-height: 1.5; text-align: left;
+  color: var(--ink-dim); font-size: 12px; line-height: 1.5; text-align: left;
 }
 
 /* ---------- Contact ---------- */

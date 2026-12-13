@@ -4,8 +4,8 @@ Personal site for [CodeMody](https://github.com/CodeMody) — built straight fro
 Handwritten HTML, CSS and JS: no frameworks, no build step, no dependencies.
 
 **Keynote edition.** The page is staged like an Apple product film: full-viewport
-black panels, oversized display type, blue pill buttons, and a couple of white
-cutaway panels.
+panels alternating black and white, oversized display type, blue pill buttons,
+and white cutaway panels in between.
 
 Live at <https://codemody.github.io> — pushing to `main` redeploys via GitHub Pages.
 
@@ -39,8 +39,9 @@ avatar, Person JSON-LD in the head, a canonical link, `og:locale`, and a
 
 ## The page
 
-- Full-viewport **keynote panels**, one statement per screen — black, with
-  two white cutaways (About, Stack) in Apple's `#f5f5f7` grey
+- Full-viewport **keynote panels**, one statement per screen — strictly
+  alternating black and white (the white cutaways are About, the lineup and
+  Contributions, in Apple's `#f5f5f7` grey)
 - **Frosted hairline nav** (blurred, 12px links) with scroll-spy — below
   720px it folds into two rows (links under the logo and CTA) instead of
   hiding the links away; **Projects** points at the lineup grid (the actual
