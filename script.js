@@ -2,8 +2,9 @@
    CodeMody — keynote preview script
    Reveals, stagger, count-up stats, filters, scroll-spy and the live
    GitHub sync (forks don't count; CodeMody.github.io is counted but not
-   carded; DigiBall is fed in by hand until it goes public; baked numbers
-   hold when offline).
+   carded; DigiBall is fed in by hand until it goes public; a public repo
+   without a card gets one minted automatically; baked numbers hold when
+   offline).
    Degrades: no JS → static page; reduced motion → no animation.
    ========================================================================== */
 (function () {
@@ -72,44 +73,60 @@
       })(t0);
     }
 
-    /* ---------- Filters ---------- */
+    /* ---------- Filters ----------
+       The card list is queried on demand, not snapshotted: the live sync can
+       mint a card for a repo the page didn't have at load (see mintCard),
+       and minted cards must filter like baked ones. */
     var pills = document.querySelectorAll(".pill");
-    var cards = grid ? grid.querySelectorAll(".card") : [];
+    var activeFilter = "all";
+    function cardList() {
+      return grid ? Array.prototype.slice.call(grid.querySelectorAll(".card")) : [];
+    }
 
     // Filters with no cards hide themselves (Embedded until DigiBall goes public).
-    pills.forEach(function (btn) {
-      var f = btn.getAttribute("data-filter");
-      if (f === "all") return;
-      var has = Array.prototype.some.call(cards, function (c) {
-        return c.getAttribute("data-category") === f;
+    // A minted card can revive a hidden tab, so this re-runs after every mint.
+    function refreshPills() {
+      var cards = cardList();
+      pills.forEach(function (btn) {
+        var f = btn.getAttribute("data-filter");
+        if (f === "all") return;
+        var has = cards.some(function (c) {
+          return c.getAttribute("data-category") === f;
+        });
+        btn.style.display = has ? "" : "none";
       });
-      if (!has) btn.style.display = "none";
-    });
+    }
+    refreshPills();
 
     var filterLive = document.getElementById("filter-live");
+
+    function applyFilter(f) {
+      var shown = 0;
+      cardList().forEach(function (c) {
+        var match = f === "all" || c.getAttribute("data-category") === f;
+        c.classList.toggle("is-hidden", !match);
+        if (match) {
+          c.style.setProperty("--d", Math.min(shown, 8)); // same stagger cap as the initial reveal
+          shown++;
+          if (!RM.matches) {
+            c.classList.remove("in");
+            void c.offsetWidth; // restart the rise for the new lineup
+          }
+          c.classList.add("in");
+        }
+      });
+      // Screen readers get the aria-pressed state; announce how many cards now show.
+      if (filterLive) filterLive.textContent = shown + (shown === 1 ? " project" : " projects") + " shown";
+    }
+
     pills.forEach(function (btn) {
       btn.addEventListener("click", function () {
         pills.forEach(function (b) {
           b.classList.toggle("is-active", b === btn);
           b.setAttribute("aria-pressed", b === btn ? "true" : "false");
         });
-        var f = btn.getAttribute("data-filter");
-        var shown = 0;
-        Array.prototype.forEach.call(cards, function (c) {
-          var match = f === "all" || c.getAttribute("data-category") === f;
-          c.classList.toggle("is-hidden", !match);
-          if (match) {
-            c.style.setProperty("--d", Math.min(shown, 8)); // same stagger cap as the initial reveal
-            shown++;
-            if (!RM.matches) {
-              c.classList.remove("in");
-              void c.offsetWidth; // restart the rise for the new lineup
-            }
-            c.classList.add("in");
-          }
-        });
-        // Screen readers get the aria-pressed state; announce how many cards now show.
-        if (filterLive) filterLive.textContent = shown + (shown === 1 ? " project" : " projects") + " shown";
+        activeFilter = btn.getAttribute("data-filter");
+        applyFilter(activeFilter);
       });
     });
 
@@ -183,12 +200,14 @@
     /* ---------- Live GitHub data ----------
        Same rules as before: forks are not projects, CodeMody.github.io is
        counted but not carded, and DIGIBALL stands in until DigiBall goes
-       public. Three hardenings against the "numbers never tick" failure:
-       the stats are rewritten unconditionally when data arrives, the last
-       good payload is cached in sessionStorage so a rate-limited or offline
-       reload still shows this session's live numbers, and a stalled request
-       is aborted after 8s (guarded — browsers without AbortController just
-       skip the timeout). */
+       public — plus the new rule: a public repo without a card gets one
+       minted (see the auto-mint section below the cache key). Three
+       hardenings against the "numbers never tick" failure: the stats are
+       rewritten unconditionally when data arrives, the last good payload is
+       cached in sessionStorage so a rate-limited or offline reload still
+       shows this session's live numbers, and a stalled request is aborted
+       after 8s (guarded — browsers without AbortController just skip the
+       timeout). */
     var DIGIBALL = { name: "DigiBall", stars: 0, since: 2026, langs: ["TypeScript", "MicroPython"] };
     // Known limitation: no pagination. One page of 100 repos is plenty today
     // (~10), but past that the totals would be silently undercounted. A real
@@ -196,6 +215,92 @@
     // not worth it at this size.
     var API = "https://api.github.com/users/CodeMody/repos?per_page=100";
     var CACHE_KEY = "codemody-repos";
+
+    /* ---------- Auto-minted cards ----------
+       A public, non-fork repo the grid has no card for gets one, built from
+       its API row: title + link from the repo, description from GitHub,
+       language dot from the API, live star count. The filter tab comes from
+       the repo's topics (games / tools / embedded / systems); a repo without
+       one of those topics lands under tools. CodeMody.github.io stays
+       counted-but-not-carded, and DigiBall keeps its featured panel instead
+       of a card. Markup mirrors the baked cards exactly — the star badge and
+       the arrow are cloned from them — and every repo-supplied field goes
+       through textContent, never innerHTML. */
+    var MINT_CATEGORIES = ["games", "tools", "embedded", "systems"];
+    var MINT_NOT_CARD = { "CodeMody.github.io": true }; // counted, but the lineup is repos, not this site
+
+    function categoryOf(r) {
+      var topics = (Array.isArray(r.topics) ? r.topics : []).map(function (t) {
+        return String(t).toLowerCase();
+      });
+      for (var i = 0; i < MINT_CATEGORIES.length; i++) {
+        if (topics.indexOf(MINT_CATEGORIES[i]) !== -1) return MINT_CATEGORIES[i];
+      }
+      return "tools"; // no matching topic: the catch-all tab
+    }
+
+    function mintCard(r, i) {
+      var card = document.createElement("article");
+      card.className = "card";
+      card.setAttribute("data-category", categoryOf(r));
+      card.setAttribute("data-repo", r.name);
+      card.setAttribute("data-reveal", "");
+      card.style.setProperty("--d", Math.min(i, 8));
+
+      var top = document.createElement("div");
+      top.className = "card-top";
+
+      var h3 = document.createElement("h3");
+      var titleLink = document.createElement("a");
+      titleLink.href = r.html_url || ("https://github.com/CodeMody/" + encodeURIComponent(r.name));
+      titleLink.target = "_blank";
+      titleLink.rel = "noopener";
+      titleLink.textContent = r.name;
+      h3.appendChild(titleLink);
+      top.appendChild(h3);
+
+      // Clone the baked star badge (SVG + count + screen-reader text) so a
+      // minted card is markup-identical to a handwritten one.
+      var starsBaked = grid ? grid.querySelector(".stars") : null;
+      var stars = starsBaked ? starsBaked.cloneNode(true) : document.createElement("span");
+      if (!starsBaked) stars.className = "stars";
+      var count = stars.querySelector(".star-count");
+      if (count) count.textContent = r.stargazers_count;
+      top.appendChild(stars);
+      card.appendChild(top);
+
+      var desc = document.createElement("p");
+      desc.className = "card-desc";
+      desc.textContent = r.description || "No description yet on GitHub.";
+      card.appendChild(desc);
+
+      var foot = document.createElement("div");
+      foot.className = "card-foot";
+      if (r.language) {
+        var lang = document.createElement("span");
+        lang.className = "lang";
+        var dot = document.createElement("span");
+        var slug = String(r.language).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        dot.className = slug ? "lang-dot dot-" + slug : "lang-dot"; // unknown language: the CSS falls back to a grey dot
+        lang.appendChild(dot);
+        lang.appendChild(document.createTextNode(r.language));
+        foot.appendChild(lang);
+      }
+      var arrowBaked = grid ? grid.querySelector(".card-link") : null;
+      var arrow = arrowBaked ? arrowBaked.cloneNode(true) : document.createElement("span");
+      if (!arrowBaked) {
+        arrow.className = "card-link";
+        arrow.setAttribute("aria-hidden", "true");
+      }
+      foot.appendChild(arrow);
+      card.appendChild(foot);
+
+      // Reveal on scroll like the rest of the grid; immediate under reduced
+      // motion or without IntersectionObserver (same deal as contributions).
+      if (io) io.observe(card);
+      else card.classList.add("in");
+      return card;
+    }
 
     function render(rows) {
       if (!Array.isArray(rows)) return;
@@ -252,6 +357,31 @@
       if (live) live.textContent =
         mine.length + 1 + " projects, " + stars + " GitHub stars, " +
         Object.keys(langs).length + " languages, shipping since " + since;
+
+      // Auto-mint: every public, non-fork repo without a card gets one from
+      // its API row (see mintCard). Baked cards win — a repo that already has
+      // one keeps its handwritten description and category.
+      if (grid) {
+        var have = {};
+        Array.prototype.forEach.call(grid.querySelectorAll(".card[data-repo]"), function (c) {
+          have[c.getAttribute("data-repo")] = true;
+        });
+        var minted = 0;
+        mine.forEach(function (r) {
+          if (MINT_NOT_CARD[r.name] || have[r.name]) return;
+          grid.appendChild(mintCard(r, minted));
+          have[r.name] = true;
+          minted++;
+        });
+        if (minted) {
+          refreshPills(); // a minted card may revive a hidden tab
+          // Re-stage only when a filter is actually in play: under "all" the
+          // minted cards are visible by default and their scroll-reveal is
+          // already armed by mintCard — re-running applyFilter here would
+          // force "in" on every card, skipping the reveal for below-fold ones.
+          if (activeFilter !== "all") applyFilter(activeFilter);
+        }
+      }
     }
 
     /* ---------- Live contributions ----------

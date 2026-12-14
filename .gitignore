@@ -2,3 +2,6 @@
 # hidden should ship. Ignore every hidden directory (e.g. .verify/, .cache/);
 # hidden files (.gitignore, .nojekyll) stay tracked and are harmless.
 .*/
+
+# Local backups kept next to edited files — dev-only, never ship.
+*.bak

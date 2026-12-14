@@ -56,7 +56,9 @@ avatar, Person JSON-LD in the head, a canonical link, `og:locale`, and a
   (core, sampling, BLE frames…)
 - **The lineup**: every public repo as a rounded card with live star counts
   and hover lift — the **whole card is the link** to GitHub (the circular ↗
-  is the visual cue); **pill filters** hide empty tabs
+  is the visual cue); **pill filters** hide empty tabs; a repo the grid
+  doesn't have yet gets its card **minted automatically** from the API
+  (the repo's topics pick the tab)
 - **Stack**: language bars filled with real language-detector byte counts —
   a snapshot as of the last push, not a live feed — with an Apple-style
   footnote marker. The bar widths (`--w` in `styles.css`, the no-JS fallback)
@@ -99,9 +101,9 @@ keeps `node_modules/` and the screenshot output untracked.
 ## Live GitHub data
 
 When online, the hero **stats strip** (projects, stars, languages, shipping
-since), the **star counts on the cards** and the **contributions list** read
-straight off the GitHub profile — nothing here is handwritten after the
-first push:
+since), the **star counts on the cards**, the **cards themselves** and the
+**contributions list** read straight off the GitHub profile — nothing here
+is handwritten after the first push:
 
 - star counts, project totals and the stats strip **tick to reality** on
   every visit
@@ -123,6 +125,12 @@ Rules of the sync, all in `script.js`:
 
 - **Forks are not projects** — neither counted nor carded
 - This site's own repo (`CodeMody.github.io`) is **counted but not carded**
+- **A public repo with no card gets one minted** — the lineup builds the
+  card from the API row (title, link, description, language dot, star
+  count) and drops it under the filter tab named by the repo's topics
+  (`games` / `tools` / `embedded` / `systems`); no matching topic falls
+  back to **tools**. Baked cards win: a repo that already has a handwritten
+  card keeps it
 - DigiBall is private, so the project count, star total, first-ship year and
   its two languages are fed in by hand via the `DIGIBALL` constant; once it
   goes public, the API row takes over automatically — no code change needed
@@ -135,9 +143,13 @@ Rules of the sync, all in `script.js`:
 
 ### Adding a repo?
 
-Push it public and the numbers follow. The keynote edition does **not**
-mint cards on its own yet, so give the new repo a card in the grid in
-`index.html` — copy any `<article class="card">` block and set
-`data-repo`, `data-category`, the star placeholder, language dot and link.
-Tag it on GitHub with one of the topics `games`, `tools`, `embedded` or
-`systems` so it lands under the right filter.
+Push it public and the page follows — no edit needed. On the next visit
+the sync mints a card for it: title, link, description, language dot and
+live star count, straight from the API. Tag it on GitHub with one of the
+topics `games`, `tools`, `embedded` or `systems` so it lands under the
+right filter; with no matching topic it falls back to **Plugins & Tools**.
+(Forks stay out, and `CodeMody.github.io` stays counted but not carded.)
+The baked cards in `index.html` are the no-JS baseline and always win for
+a repo they already name — re-bake one by hand only if you want a
+handwritten description or a different tab for a repo that already has a
+card.
