@@ -3,7 +3,8 @@
    Reveals, stagger, count-up stats, filters, scroll-spy and the live
    GitHub sync (forks don't count; CodeMody.github.io is counted but not
    carded; DigiBall is fed in by hand until it goes public; a public repo
-   without a card gets one minted automatically; baked numbers hold when
+   without a card gets one minted automatically; a card whose repo is
+   deleted or privated leaves the lineup; baked numbers hold when
    offline).
    Degrades: no JS → static page; reduced motion → no animation.
    ========================================================================== */
@@ -335,16 +336,23 @@
         if (slot) slot.textContent = r.stargazers_count;
       });
 
-      // A card whose repo is gone (renamed/deleted) would otherwise keep its
-      // baked star count forever — drop it instead of showing a stale number.
-      // (Assumes no card is for a private repo; DigiBall is the only private
-      // one and it is not carded.)
+      // A card whose repo is gone — deleted, privated, or renamed — leaves
+      // the lineup entirely: the stats above already exclude it, and a
+      // renamed repo gets a fresh minted card under its new name below.
+      // This only ever runs on live rows (a successful fetch or this
+      // session's cache); when the API can't be reached and there's no
+      // cache, render() never runs and the baked grid stands.
       if (grid) {
+        var stale = [];
         Array.prototype.forEach.call(grid.querySelectorAll(".card[data-repo]"), function (card) {
-          if (liveNames[card.getAttribute("data-repo")]) return;
-          var stars = card.querySelector(".stars");
-          if (stars) stars.style.display = "none";
+          if (!liveNames[card.getAttribute("data-repo")]) stale.push(card);
         });
+        stale.forEach(function (card) { card.remove(); });
+        if (stale.length) {
+          refreshPills(); // the last card of a tab may be gone — hide it again
+          // Same deal as minting: only re-stage when a filter is in play.
+          if (activeFilter !== "all") applyFilter(activeFilter);
+        }
       }
 
       animateNum(document.getElementById("stat-repos"), mine.length + 1);

@@ -131,6 +131,11 @@ Rules of the sync, all in `script.js`:
   (`games` / `tools` / `embedded` / `systems`); no matching topic falls
   back to **tools**. Baked cards win: a repo that already has a handwritten
   card keeps it
+- **Cards follow their repo** — delete or private it and the card leaves
+  the lineup on the next successful sync (the stats exclude it too);
+  rename it and the old card goes while a fresh minted one appears under
+  the new name. Only when the API actually answered — offline with no
+  cache, the baked grid stands
 - DigiBall is private, so the project count, star total, first-ship year and
   its two languages are fed in by hand via the `DIGIBALL` constant; once it
   goes public, the API row takes over automatically — no code change needed
