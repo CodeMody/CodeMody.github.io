@@ -79,18 +79,19 @@ avatar, Person JSON-LD in the head, a canonical link, `og:locale`, and a
 
 ## Dev tooling — headless browser verification
 
-The hover/reveal/scroll-spy fixes are verified in a headless Chromium by a small
-dev-only harness in **`.verify/`** (never deployed — with `.nojekyll`, hidden
-dirs are served, so the gitignore ignores every hidden directory
-(`.*/`), which is what keeps `.verify/` and any future hidden dir out of the
-site).
+The hover/reveal/scroll-spy fixes, live-sync edge cases and narrow-viewport
+regressions are verified in a headless Chromium by a small dev-only harness in
+**`.verify/`** (never deployed — with `.nojekyll`, hidden dirs are served, so
+the gitignore ignores every hidden directory (`.*/`), which is what keeps
+`.verify/` and any future hidden dir out of the site).
 
 ```bash
 cd .verify
 npm install                          # playwright driver (dev-only)
 npx playwright install chromium      # downloads browser to ~/.cache/ms-playwright
-node verify.mjs                      # 29 checks + screenshots in .verify/out/
-                                      # (desktop, reduced-motion, mobile 390px)
+node verify.mjs                      # 43 checks + screenshots in .verify/out/
+                                      # (desktop, reduced-motion, 390/320/280px,
+                                      #  stubbed pagination + minted-template fixtures)
 ```
 
 The browser itself lives in the standard Playwright cache
@@ -107,13 +108,17 @@ is handwritten after the first push:
 
 - star counts, project totals and the stats strip **tick to reality** on
   every visit
+- the sync follows GitHub's `Link` pagination (up to 10 pages per request),
+  so repos and PRs past the first page are still included — and a card is
+  only removed after the complete result set arrives
 - the contributions list **re-renders itself** with every merged PR you
-  authored outside your own repos (newest merge first, capped at 8) — no
-  paste, no edit to `index.html` needed when a PR merges. Note: the
-  contributions fetch hits the search API, which has its own **10 req/min**
-  unauthenticated limit (distinct from the 60 req/hr core limit the repos
-  fetch sits under) — the contributions fetch is the one most likely to
-  403, and the baked fallback handles it
+  authored outside your own repos (newest merge first, capped at 8, chosen
+  from the full paginated result set) — no paste, no edit to `index.html`
+  needed when a PR merges. Note: the contributions fetch hits the search
+  API, which has its own **10 req/min** unauthenticated limit (distinct
+  from the 60 req/hr core limit the repos fetch sits under) — the
+  contributions fetch is the one most likely to 403, and the baked fallback
+  handles it
 - the last good API payload is cached in `sessionStorage`, so a
   rate-limited (the unauthenticated API allows 60 requests/hour per IP) or
   offline reload still shows this session's live numbers
@@ -138,7 +143,8 @@ Rules of the sync, all in `script.js`:
   cache, the baked grid stands
 - DigiBall is private, so the project count, star total, first-ship year and
   its two languages are fed in by hand via the `DIGIBALL` constant; once it
-  goes public, the API row takes over automatically — no code change needed
+  goes public, the API row takes over for the stats automatically — the
+  featured panel stays, and DigiBall still does not get a lineup card
 - The contributions list reads the search API
   (`/search/issues?q=author:CodeMody+type:pr+is:merged` — the documented
   way to list a user's PRs; the `/users/{username}/pulls` endpoint 404s)

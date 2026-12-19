@@ -84,8 +84,9 @@
       return grid ? Array.prototype.slice.call(grid.querySelectorAll(".card")) : [];
     }
 
-    // Filters with no cards hide themselves (Embedded until DigiBall goes public).
-    // A minted card can revive a hidden tab, so this re-runs after every mint.
+    // Filters with no cards hide themselves. DigiBall stays featured-only, so
+    // Embedded only reappears when another embedded repo is minted. A minted
+    // card can revive a hidden tab, so this re-runs after every mint.
     function refreshPills() {
       var cards = cardList();
       pills.forEach(function (btn) {
@@ -165,13 +166,49 @@
     }
 
     // Shared live-sync helper for both API calls: fetch with an Accept header,
-    // 8s abort (guarded), sessionStorage cache of the last good payload, and
-    // the baked fallback if the request fails or the browser has no fetch.
+    // follow GitHub's Link pagination, 8s abort (guarded), sessionStorage cache
+    // of the last good payload, and the baked fallback if any page fails.
     function readCache(key) {
       try {
         var json = sessionStorage.getItem(key);
         return json ? JSON.parse(json) : null;
       } catch (e) { return null; }
+    }
+
+    function parseNextLink(header) {
+      if (!header || typeof header !== "string") return null;
+      var parts = header.split(",");
+      for (var i = 0; i < parts.length; i++) {
+        var m = /<([^>]+)>/.exec(parts[i]);
+        if (m && /;\s*rel="?next"?/i.test(parts[i])) return m[1];
+      }
+      return null;
+    }
+
+    function fetchAllPages(url, opts) {
+      var MAX_PAGES = 10; // 10 pages × 100 rows covers 1000 repos / PRs
+      var rows = [];
+      var current = url;
+      var pages = 0;
+      function step() {
+        return fetch(current, opts).then(function (r) {
+          if (!r.ok) throw new Error("GitHub said " + r.status);
+          return r.json().then(function (data) {
+            var batch = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : null);
+            if (!batch) throw new Error("Unexpected GitHub payload");
+            rows = rows.concat(batch);
+            pages++;
+            var link = r.headers && typeof r.headers.get === "function" ? r.headers.get("Link") : null;
+            var next = parseNextLink(link);
+            if (!next || next === current) return rows;
+            if (next.indexOf("https://api.github.com/") !== 0) throw new Error("Unexpected pagination URL");
+            if (pages >= MAX_PAGES) throw new Error("GitHub pagination exceeded " + MAX_PAGES + " pages");
+            current = next;
+            return step();
+          });
+        });
+      }
+      return step();
     }
 
     function fetchWithFallback(url, cacheKey, renderFn) {
@@ -180,11 +217,7 @@
       var timeout = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
       var opts = { headers: { Accept: "application/vnd.github+json" } };
       if (controller) opts.signal = controller.signal;
-      fetch(url, opts)
-        .then(function (r) {
-          if (!r.ok) throw new Error("GitHub said " + r.status);
-          return r.json();
-        })
+      fetchAllPages(url, opts)
         .then(function (rows) {
           try { sessionStorage.setItem(cacheKey, JSON.stringify(rows)); } catch (e) {}
           renderFn(rows);
@@ -202,7 +235,9 @@
        Same rules as before: forks are not projects, CodeMody.github.io is
        counted but not carded, and DIGIBALL stands in until DigiBall goes
        public — plus the new rule: a public repo without a card gets one
-       minted (see the auto-mint section below the cache key). Three
+       minted (see the auto-mint section below the cache key). Pagination is
+       followed through the Link header (up to 10 pages of 100), so a repo
+       past the first page no longer disappears from the lineup. Three
        hardenings against the "numbers never tick" failure: the stats are
        rewritten unconditionally when data arrives, the last good payload is
        cached in sessionStorage so a rate-limited or offline reload still
@@ -210,10 +245,8 @@
        after 8s (guarded — browsers without AbortController just skip the
        timeout). */
     var DIGIBALL = { name: "DigiBall", stars: 0, since: 2026, langs: ["TypeScript", "MicroPython"] };
-    // Known limitation: no pagination. One page of 100 repos is plenty today
-    // (~10), but past that the totals would be silently undercounted. A real
-    // fix would follow the API's `Link: rel="next"` header (or a cursor);
-    // not worth it at this size.
+    // Pagination is followed via the API's `Link: rel="next"` header (up to
+    // 10 pages), so repos past the first page are counted and carded too.
     var API = "https://api.github.com/users/CodeMody/repos?per_page=100";
     var CACHE_KEY = "codemody-repos";
 
@@ -225,10 +258,18 @@
        one of those topics lands under tools. CodeMody.github.io stays
        counted-but-not-carded, and DigiBall keeps its featured panel instead
        of a card. Markup mirrors the baked cards exactly — the star badge and
-       the arrow are cloned from them — and every repo-supplied field goes
-       through textContent, never innerHTML. */
+       the arrow come from the hidden #card-parts-template (falling back to
+       the baked grid if the template is missing) — and every repo-supplied
+       field goes through textContent, never innerHTML. */
     var MINT_CATEGORIES = ["games", "tools", "embedded", "systems"];
     var MINT_NOT_CARD = { "CodeMody.github.io": true }; // counted, but the lineup is repos, not this site
+
+    function cardPart(selector) {
+      var tpl = document.getElementById("card-parts-template");
+      var src = tpl && tpl.content ? tpl.content.querySelector(selector) : null;
+      if (!src && grid) src = grid.querySelector(selector);
+      return src ? src.cloneNode(true) : null;
+    }
 
     function categoryOf(r) {
       var topics = (Array.isArray(r.topics) ? r.topics : []).map(function (t) {
@@ -260,11 +301,14 @@
       h3.appendChild(titleLink);
       top.appendChild(h3);
 
-      // Clone the baked star badge (SVG + count + screen-reader text) so a
-      // minted card is markup-identical to a handwritten one.
-      var starsBaked = grid ? grid.querySelector(".stars") : null;
-      var stars = starsBaked ? starsBaked.cloneNode(true) : document.createElement("span");
-      if (!starsBaked) stars.className = "stars";
+      // Clone the star badge (SVG + count + screen-reader text) from the
+      // template so a minted card is markup-identical to a handwritten one,
+      // even when the live sync just removed every baked card.
+      var stars = cardPart(".stars");
+      if (!stars) {
+        stars = document.createElement("span");
+        stars.className = "stars";
+      }
       var count = stars.querySelector(".star-count");
       if (count) count.textContent = r.stargazers_count;
       top.appendChild(stars);
@@ -287,9 +331,9 @@
         lang.appendChild(document.createTextNode(r.language));
         foot.appendChild(lang);
       }
-      var arrowBaked = grid ? grid.querySelector(".card-link") : null;
-      var arrow = arrowBaked ? arrowBaked.cloneNode(true) : document.createElement("span");
-      if (!arrowBaked) {
+      var arrow = cardPart(".card-link");
+      if (!arrow) {
+        arrow = document.createElement("span");
         arrow.className = "card-link";
         arrow.setAttribute("aria-hidden", "true");
       }
@@ -307,6 +351,8 @@
       if (!Array.isArray(rows)) return;
       var digi = null;
       var mine = rows.filter(function (r) {
+        // DigiBall keeps its featured panel instead of a lineup card, even
+        // once the repo goes public.
         if (r.name === DIGIBALL.name) { digi = r; return false; }
         return !r.fork;
       });
@@ -394,16 +440,17 @@
 
     /* ---------- Live contributions ----------
        Same rules as the projects sync, one extra filter: only PRs authored
-       by me that got merged *outside* my own repos. Live from
-       /users/CodeMody/pulls when online, with the same sessionStorage cache,
-       8s abort and baked fallback as the repos fetch. A zero-match or
-       failed payload leaves the baked entry standing. */
+       by me that got merged *outside* my own repos. Live from the search API
+       when online, with the same sessionStorage cache, 8s abort and baked
+       fallback as the repos fetch. Every page is fetched before sorting, so
+       the newest eight come from the full result set. A zero-match or failed
+       payload leaves the baked entry standing. */
     // The /users/{username}/pulls endpoint 404s for this account, so the
     // merged-PR list comes from the search API (the documented way to list
     // a user's PRs): author + type:pr + is:merged. Note the separate 10 req/min
     // search limit — the repos fetch is the one that can sit behind it. No
     // server-side sort: the list is re-sorted client-side by merged_at below.
-    var CONTRIBUTIONS_API = "https://api.github.com/search/issues?q=author:CodeMody+type:pr+is:merged&per_page=10";
+    var CONTRIBUTIONS_API = "https://api.github.com/search/issues?q=author:CodeMody+type:pr+is:merged&per_page=100";
     var CONTRIBUTIONS_CACHE = "codemody-pulls";
 
     function repoSlug(pull) {

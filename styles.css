@@ -11,7 +11,7 @@
   --ink-dim: #86868b;          /* Apple's signature secondary grey */
   --blue: #2997ff;             /* link blue on dark */
   --blue-btn: #0071e3;         /* pill button blue */
-  --blue-btn-h: #0077ed;
+  --blue-btn-h: #0066cc;
   --card: #151517;             /* dark card stock */
   --card-h: #1d1d1f;
   --hairline: rgba(255, 255, 255, 0.12);
@@ -52,9 +52,8 @@ a { color: var(--blue); }
 .skip-link:focus { transform: none; }
 
 :focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid currentColor;
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 /* ---------- Frosted hairline nav ---------- */
@@ -105,7 +104,7 @@ a { color: var(--blue); }
   .site-nav { height: auto; }
   .nav-inner { display: flex; flex-wrap: wrap; height: auto; row-gap: 6px; padding: 7px 16px 9px; }
   .nav-cta { margin-left: auto; justify-self: auto; }
-  .nav-links { order: 3; width: 100%; margin: 0; gap: 10px; justify-content: space-between; }
+  .nav-links { order: 3; width: 100%; margin: 0; gap: 2px 10px; justify-content: space-between; flex-wrap: wrap; }
   /* 12px links with no padding are ~19px tall — under the 24px touch-target
      minimum; a little vertical padding puts every link over it. */
   .nav-links a { padding: 5px 2px; }
@@ -212,7 +211,8 @@ a { color: var(--blue); }
   display: inline-flex; align-items: center;
   padding: 12px 26px; border-radius: 980px;
   background: var(--blue-btn); color: #fff;
-  font-size: 17px; font-weight: 500; text-decoration: none; white-space: nowrap;
+  max-width: 100%; overflow-wrap: anywhere;
+  font-size: 17px; font-weight: 500; text-decoration: none; white-space: normal;
   transition: background 0.25s var(--ease), transform 0.25s var(--ease);
 }
 .btn-pill:hover { background: var(--blue-btn-h); }
@@ -249,6 +249,7 @@ a { color: var(--blue); }
 @media (max-width: 340px) {
   .stats { grid-template-columns: 1fr; }
   .stat:nth-child(even) { border-left: 0; }
+  .btn-pill { font-size: 15px; padding: 11px 20px; }
 }
 
 /* ---------- About (white) ---------- */
@@ -263,7 +264,7 @@ a { color: var(--blue); }
 .prose a { color: var(--lite-blue); }
 
 .card-row {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 22px; text-align: left;
 }
 .lite-card {
@@ -343,16 +344,17 @@ a { color: var(--blue); }
 .card {
   position: relative; /* anchor for the stretched title link below */
   display: grid; align-content: start; gap: 12px;
+  min-width: 0; /* grid items default to min-width:auto — long repo names must not widen the track */
   background: var(--card); border-radius: 26px; padding: 30px;
   transition: transform 0.5s var(--ease), background 0.5s var(--ease);
 }
 .card:hover { transform: translateY(-6px); background: var(--card-h); }
 
-.card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; min-width: 0; }
 .card h3 {
   margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em;
   color: var(--ink); /* dark card stock sits on the light lineup panel — the title must not inherit the panel's dark-on-light ink */
-  min-width: 0; overflow-wrap: break-word; /* long repo names wrap at hyphens, never push the stars out */
+  min-width: 0; overflow-wrap: anywhere; /* long repo names (underscores included) wrap instead of pushing the stars out */
 }
 .card h3 a {
   color: inherit; text-decoration: none;
@@ -373,6 +375,7 @@ a { color: var(--blue); }
 
 .card-desc {
   margin: 0; color: var(--ink-dim); font-size: 15px; line-height: 1.55;
+  overflow-wrap: anywhere; /* live GitHub descriptions can contain long URLs or unbroken tokens */
 }
 .card-desc code {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
@@ -439,7 +442,7 @@ a { color: var(--blue); }
 .bar .pc { color: var(--ink-dim); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
 
 .tag-cols {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 34px; max-width: 760px; margin: 0 auto 44px; text-align: left;
 }
 .stack-col h3 { margin: 0 0 14px; font-size: 15px; font-weight: 600; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.05em; }
@@ -526,5 +529,5 @@ html:not(.js) .filters { display: none; }
   font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--lite-blue); white-space: nowrap;
 }
-.contrib-title { flex: 1 1 260px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.4; }
+.contrib-title { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; font-weight: 600; letter-spacing: -0.01em; line-height: 1.4; }
 .contrib-meta { color: var(--lite-dim); font-size: 13px; white-space: nowrap; }
