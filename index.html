@@ -47,13 +47,27 @@
        script.js loads at end of body — too late for this. The watchdog
        below drops the .js class if script.js never finishes wiring (404, CSP
        block, parse error, early throw) — otherwise every data-reveal target
-       stays opacity 0 and the page renders blank. -->
+       stays opacity 0 and the page renders blank. The 2000ms tick does not
+       strip on its own: a pending head stylesheet (slow Google Fonts) blocks
+       the end-of-body script.js, so the verdict is deferred to window load
+       plus a ~500ms grace — a slow font merely delays the verdict, while a
+       genuinely broken script is still stripped once the page has loaded. -->
   <script>
     document.documentElement.classList.add("js");
     setTimeout(function () {
-      if (!document.documentElement.classList.contains("js-wired")) {
-        document.documentElement.classList.remove("js");
-      }
+      if (document.documentElement.classList.contains("js-wired")) return;
+      var decide = function () {
+        setTimeout(function () {
+          if (!document.documentElement.classList.contains("js-wired")) {
+            document.documentElement.classList.remove("js");
+          }
+        }, 500);
+      };
+      // "complete" means load already fired — script.js has had its chance.
+      // Otherwise a pending stylesheet may still be blocking it, so wait
+      // for load before deciding.
+      if (document.readyState === "complete") decide();
+      else window.addEventListener("load", decide);
     }, 2000);
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">

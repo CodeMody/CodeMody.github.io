@@ -287,7 +287,6 @@
       card.setAttribute("data-category", categoryOf(r));
       card.setAttribute("data-repo", r.name);
       card.setAttribute("data-reveal", "");
-      card.style.setProperty("--d", Math.min(i, 8));
 
       var top = document.createElement("div");
       top.className = "card-top";
@@ -341,9 +340,16 @@
       card.appendChild(foot);
 
       // Reveal on scroll like the rest of the grid; immediate under reduced
-      // motion or without IntersectionObserver (same deal as contributions).
-      if (io) io.observe(card);
-      else card.classList.add("in");
+      // motion or without IntersectionObserver — with the stagger delay
+      // zeroed, exactly like the load-time pass does for every baked
+      // reveal target (same deal as contributions).
+      if (io) {
+        card.style.setProperty("--d", Math.min(i, 8)); // stagger like the grid's [data-stagger] pass
+        io.observe(card);
+      } else {
+        card.style.setProperty("--d", "0");
+        card.classList.add("in");
+      }
       return card;
     }
 
@@ -421,13 +427,15 @@
           have[c.getAttribute("data-repo")] = true;
         });
         var minted = 0;
+        var batch = document.createDocumentFragment(); // one grid write per sync, not one per card
         mine.forEach(function (r) {
           if (MINT_NOT_CARD[r.name] || have[r.name]) return;
-          grid.appendChild(mintCard(r, minted));
+          batch.appendChild(mintCard(r, minted));
           have[r.name] = true;
           minted++;
         });
         if (minted) {
+          grid.appendChild(batch);
           refreshPills(); // a minted card may revive a hidden tab
           // Re-stage only when a filter is actually in play: under "all" the
           // minted cards are visible by default and their scroll-reveal is

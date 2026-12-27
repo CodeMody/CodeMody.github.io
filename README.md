@@ -32,10 +32,12 @@ also ignore `frame-ancestors` and `report-uri` inside a meta CSP, so framing
 stays unrestricted on plain Pages). `.nojekyll` skips the Jekyll build so the
 site serves the repo as-is — `_headers` ships untouched.
 
-Static SEO plumbing ships alongside: `robots.txt`, `sitemap.xml`, a design-matched `404.html`, a small `favicon.png` cut from the
-avatar, Person JSON-LD in the head, a canonical link, `og:locale`, and a
-1200×630 `og-image.png` — with `og:image:width`/`height`/`alt` — behind
-`og:image` and `twitter:image` (`summary_large_image`).
+Static SEO plumbing ships alongside: `robots.txt`, `sitemap.xml`, a
+design-matched `404.html` (same frosted nav, same hero chevron — no cousin
+template), a small `favicon.png` cut from the avatar, Person JSON-LD in the
+head, a canonical link, `og:locale`, and a 1200×630 `og-image.png` — with
+`og:image:width`/`height`/`alt` — behind `og:image` and `twitter:image`
+(`summary_large_image`).
 
 ## The page
 
@@ -44,9 +46,11 @@ avatar, Person JSON-LD in the head, a canonical link, `og:locale`, and a
   Contributions, in Apple's `#f5f5f7` grey)
 - **Frosted hairline nav** (blurred, 12px links) with scroll-spy — below
   720px it folds into two rows (links under the logo and CTA) instead of
-  hiding the links away; **Projects** points at the lineup grid (the actual
-  repo index, tracked by the scroll-spy), and the featured DigiBall panel
-  sits above it unanchored
+  hiding the links away, and at <=340px the wrapped rows center instead of
+  leaving a lone link pinned left; every link keeps its >=24px tap target
+  at every width (the padding was hoisted out of the mobile media query);
+  **Projects** points at the lineup grid (the actual repo index, tracked by
+  the scroll-spy), and the featured DigiBall panel sits above it unanchored
 - **Hero** — *Play. Build. Ship.* staged out one line at a time, gradient
   accent word, spotlight glow, and a **stats strip** that counts up
   (2×2 grid on narrow screens, single column only below ~340px); the
@@ -56,42 +60,57 @@ avatar, Person JSON-LD in the head, a canonical link, `og:locale`, and a
   (core, sampling, BLE frames…)
 - **The lineup**: every public repo as a rounded card with live star counts
   and hover lift — the **whole card is the link** to GitHub (the circular ↗
-  is the visual cue); **pill filters** hide empty tabs; a repo the grid
-  doesn't have yet gets its card **minted automatically** from the API
-  (the repo's topics pick the tab)
+  is the visual cue, and the focus ring rings the whole card, not just the
+  title); the language+arrow footer row is pinned to the card bottom so
+  every card in a row ends at the same height, and description code chips
+  stay on one line instead of splitting mid-token; **pill filters** hide
+  empty tabs and balance 2/2 below ~480px; a repo the grid doesn't have yet
+  gets its card **minted automatically** from the API (the repo's topics
+  pick the tab)
 - **Stack**: language bars filled with real language-detector byte counts —
   a snapshot as of the last push, not a live feed — with an Apple-style
-  footnote marker. The bar widths (`--w` in `styles.css`, the no-JS fallback)
-  and the `.pc` labels in `index.html` are handwritten in two places — update
-  both on every re-bake
+  footnote marker; below ~480px each bar becomes two rows (label and
+  percent over a full-width track) and even a 0.1% fill keeps a minimum
+  width, so no row reads as missing data. The bar widths (`--w` in
+  `styles.css`, the no-JS fallback) and the `.pc` labels in `index.html`
+  are handwritten in two places — update both on every re-bake
 - **Contributions**: every merged PR you authored outside your own repos —
-  rendered live from the GitHub API (newest merge first, capped at 8), with the
-  same cache + abort + baked fallback as the projects sync
+  rendered live from the GitHub API (newest merge first, capped at 8), with
+  the same cache + abort + baked fallback as the projects sync; rows are a
+  grid with a fixed first track, so the titles align down the list
 - Screen-reader niceties: `aria-pressed` filter pills, a polite live region
   that announces the live stats **once** — not per animation frame, and a
   polite live region that announces how many cards now show after each
   filter change
-- Scroll-triggered **reveals** with staggered delays;
-  `prefers-reduced-motion` stops all motion without hiding content, and the
-  page still works with JavaScript disabled (the filter row is hidden instead)
+- Scroll-triggered **reveals** with staggered delays — minted cards get the
+  identical treatment, the stagger delay only on the IntersectionObserver
+  path; `prefers-reduced-motion` stops all motion without hiding content,
+  and the page still works with JavaScript disabled (the filter row is
+  hidden instead). The head watchdog strips `.js` if `script.js` never
+  wires — and its 2s verdict defers to window load (+ a grace period),
+  because a pending head stylesheet blocks the end-of-body script: a slow
+  font load used to trip it on a perfectly healthy page
 - Dark by design — no theme toggle, no localStorage (the live-data cache uses sessionStorage)
 
 
 ## Dev tooling — headless browser verification
 
-The hover/reveal/scroll-spy fixes, live-sync edge cases and narrow-viewport
-regressions are verified in a headless Chromium by a small dev-only harness in
-**`.verify/`** (never deployed — with `.nojekyll`, hidden dirs are served, so
-the gitignore ignores every hidden directory (`.*/`), which is what keeps
-`.verify/` and any future hidden dir out of the site).
+The hover/reveal/scroll-spy fixes, live-sync edge cases, narrow-viewport
+regressions and polish invariants are verified in a headless Chromium by a
+small dev-only harness in **`.verify/`** (never deployed — with `.nojekyll`,
+hidden dirs are served, so the gitignore ignores every hidden directory
+(`.*/`), which is what keeps `.verify/` and any future hidden dir out of the
+site).
 
 ```bash
 cd .verify
 npm install                          # playwright driver (dev-only)
 npx playwright install chromium      # downloads browser to ~/.cache/ms-playwright
-node verify.mjs                      # 43 checks + screenshots in .verify/out/
+node verify.mjs                      # 65 checks + screenshots in .verify/out/
                                       # (desktop, reduced-motion, 390/320/280px,
-                                      #  stubbed pagination + minted-template fixtures)
+                                      #  stubbed pagination + minted-template fixtures,
+                                      #  footer alignment, one-line code chips,
+                                      #  minted-vs-baked parity, 24px tap targets)
 ```
 
 The browser itself lives in the standard Playwright cache
@@ -132,7 +151,8 @@ Rules of the sync, all in `script.js`:
 - This site's own repo (`CodeMody.github.io`) is **counted but not carded**
 - **A public repo with no card gets one minted** — the lineup builds the
   card from the API row (title, link, description, language dot, star
-  count) and drops it under the filter tab named by the repo's topics
+  count) — markup and dot palette identical to a baked card — and drops it
+  under the filter tab named by the repo's topics
   (`games` / `tools` / `embedded` / `systems`); no matching topic falls
   back to **tools**. Baked cards win: a repo that already has a handwritten
   card keeps it
